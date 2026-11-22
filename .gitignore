@@ -1,0 +1,34 @@
+# ==========================================================
+# Secrets: NEVER commit these
+# ==========================================================
+.env
+.env.*
+# ...except the templates, which contain no real values
+!.env.example
+!.env.jira.example
+
+# ==========================================================
+# Python generated files
+# ==========================================================
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ==========================================================
+# Uploaded media (local file storage)
+# ==========================================================
+media/
+uploads/
+
+# ==========================================================
+# Editor / OS files
+# ==========================================================
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

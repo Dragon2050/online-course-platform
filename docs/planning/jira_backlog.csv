@@ -1,0 +1,644 @@
+Issue ID,Parent ID,Issue Type,Summary,Description,Priority,Labels,Labels
+1,,Epic,E01 - Project Setup & Architecture,"Foundation of the project: folder structure, configuration, database connection, migrations, error handling, logging and testing setup. Everything else builds on this.",Highest,phase-0,system
+2,,Epic,E02 - Authentication & User Accounts,"Registration, login with JWT (access + refresh tokens), logout, current-user dependency, role checks and profile management.",Highest,phase-1,auth
+3,,Epic,E03 - Categories,"Categories shared by courses and blog posts. Managed by admins, readable by everyone.",High,phase-2,admin
+4,,Epic,E04 - Course Management (Instructor),"Instructors create, edit, publish/unpublish and archive their own courses. Introduces the OWNERSHIP check.",Highest,phase-2,instructor
+5,,Epic,E05 - Curriculum: Sections & Lessons,"Instructors build the course curriculum: sections (modules) containing ordered lessons (video or article).",Highest,phase-2,instructor
+6,,Epic,E06 - Public Course Catalog,"Anyone can browse, search, filter and view published courses, preview lessons and see instructor profiles.",High,phase-3,public
+7,,Epic,E07 - Enrollment & Learning Progress,"Students enroll in courses, access lessons, mark lessons complete and track progress. Introduces the ENROLLMENT (relationship) check.",Highest,phase-3,student
+8,,Epic,E08 - Reviews & Ratings,"Enrolled students leave one review per course. Course average rating is calculated.",High,phase-4,student
+9,,Epic,E09 - Instructor Applications,"Students apply to become instructors; admins approve or reject. Approval changes the user's role.",High,phase-5,admin
+10,,Epic,E10 - Admin: Users Moderation & Platform Stats,"Admin tools: user management, suspension, content moderation, audit log and platform statistics.",High,phase-5,admin
+11,,Epic,E11 - Media: Videos & Lesson Materials,"File uploads stored on local disk behind a storage abstraction: lesson videos, downloadable materials, thumbnails and avatars.",High,phase-6,instructor
+12,,Epic,E12 - Blog,"Instructors write blog posts on any topic with categories and tags. Public can read published posts.",Medium,phase-7,instructor
+13,,Epic,E13 - Instructor Dashboard,"Instructors see enrolled students, student progress, reviews and summary statistics for their courses.",Medium,phase-8,instructor
+14,,Epic,E14 - Quality Documentation & DevEx,"Cross-cutting quality work: test coverage, API docs, seed data, README, CI.",Medium,phase-8,system
+15,,Epic,E15 - Future: Paid Courses & Extras,"Deferred features: course price, mock checkout, wishlist, comments. Not part of the first release.",Low,backlog,system
+101,1,Task,Initialize Git repository with .gitignore and README,"Goal: version control from day one.
+
+Acceptance criteria:
+* git init and first commit
+* .gitignore covers Python venv, __pycache__, .env, uploaded media folder, IDE files
+* README has project name, one-paragraph description and placeholder for setup steps",Highest,phase-0,system
+102,1,Task,Set up Python environment and dependency management,"Goal: reproducible environment.
+
+Acceptance criteria:
+* Python 3.12+ project managed with uv (pyproject.toml + lock file)
+* Core deps: fastapi, uvicorn, sqlalchemy[asyncio], asyncpg, alembic, pydantic-settings, pwdlib/argon2, pyjwt, python-multipart
+* Dev deps: pytest, pytest-asyncio, httpx, ruff
+* App starts with a single command",Highest,phase-0,system
+103,1,Task,Create layered project folder structure,"Goal: industry-standard structure that separates concerns.
+
+Acceptance criteria:
+* app/ with core (config, security, db), api/v1 (routers), models, schemas, repositories, services, dependencies
+* Feature modules follow the same pattern: router -> service -> repository -> model
+* Architecture explained in docs/architecture.md",Highest,phase-0,system
+104,1,Task,Run PostgreSQL with Docker Compose,"Goal: identical database for every developer.
+
+Acceptance criteria:
+* docker-compose.yml with postgres (and optional pgAdmin)
+* Separate databases for development and tests
+* Data persisted in a named volume
+* README explains docker compose up -d",Highest,phase-0,system
+105,1,Task,Configuration management with pydantic-settings,"Goal: no secrets or environment values in code.
+
+Acceptance criteria:
+* Settings class reads from environment / .env
+* .env.example committed, .env ignored
+* Settings include DATABASE_URL, JWT secret, token lifetimes, upload dir, max upload sizes
+* Settings available through a cached dependency",Highest,phase-0,system
+106,1,Task,Async SQLAlchemy engine session and Base model,"Goal: single correct way to talk to the database.
+
+Acceptance criteria:
+* Async engine + async_sessionmaker
+* get_db_session dependency yields a session per request
+* Declarative Base with naming conventions for constraints
+* Reusable mixins: UUID or integer primary key, created_at, updated_at",Highest,phase-0,system
+107,1,Task,Alembic setup for async migrations,"Goal: database schema changes are versioned like code.
+
+Acceptance criteria:
+* alembic init configured for async engine and reads URL from settings
+* Autogenerate detects all models
+* First empty migration runs successfully (alembic upgrade head)",Highest,phase-0,system
+108,1,Task,App factory API v1 router and health check,"Goal: clean application entry point.
+
+Acceptance criteria:
+* create_app() builds the FastAPI instance
+* All routes mounted under /api/v1
+* GET /api/v1/health returns status and checks DB connectivity
+* CORS configured from settings",Highest,phase-0,system
+109,1,Task,Global exception handling and standard error format,"Goal: every error response looks the same.
+
+Acceptance criteria:
+* Custom domain exceptions (NotFound, Conflict, PermissionDenied, ValidationFailed)
+* Exception handlers convert them to JSON: {error: {code, message, details}}
+* Services raise domain exceptions, never HTTPException",High,phase-0,system
+110,1,Task,Logging configuration,"Goal: useful logs for debugging.
+
+Acceptance criteria:
+* Structured log format with level, time, module
+* Request logging middleware (method, path, status, duration)
+* Log level configurable via settings",Medium,phase-0,system
+111,1,Task,Pytest setup with test database,"Goal: automated tests from the start.
+
+Acceptance criteria:
+* pytest + pytest-asyncio + httpx AsyncClient configured
+* Test DB created/cleaned per test session; each test runs in a rolled-back transaction
+* Sample test for health endpoint passes",High,phase-0,system
+112,1,Task,Code quality tooling (ruff and pre-commit),"Goal: consistent code style.
+
+Acceptance criteria:
+* ruff lint + format configured in pyproject.toml
+* pre-commit hook runs ruff before each commit",Medium,phase-0,system
+201,2,Story,User model and users table,"As a developer I need a users table so that accounts can be stored.
+
+Acceptance criteria:
+* Columns: id, email (unique, indexed), hashed_password, full_name, bio, avatar_url, role (enum: student/instructor/admin, default student), status (enum: active/suspended), created_at, updated_at
+* Alembic migration created and applied",Highest,phase-1,auth
+202,2,Story,Register a new account,"As a visitor I want to register so that I can use the platform.
+
+Endpoint: POST /api/v1/auth/register
+
+Acceptance criteria:
+* Email + password + full name required; password min 8 chars
+* Password hashed with Argon2 (never stored in plain text)
+* New user always gets role student (client cannot choose role)
+* Duplicate email returns 409
+* Response never contains the password hash",Highest,phase-1,auth
+203,2,Story,Login with JWT access and refresh tokens,"As a user I want to log in so that I can access protected features.
+
+Endpoint: POST /api/v1/auth/login
+
+Acceptance criteria:
+* Valid credentials return short-lived access token + long-lived refresh token
+* Wrong email or password returns the same generic 401 message
+* Suspended users cannot log in (403)
+* Works with Swagger UI Authorize button (OAuth2 password flow)",Highest,phase-1,auth
+204,2,Story,Refresh access token with rotation,"As a user I want my session to continue without logging in again.
+
+Endpoint: POST /api/v1/auth/refresh
+
+Acceptance criteria:
+* refresh_tokens table stores hashed token, user_id, expires_at, revoked_at
+* Valid refresh token returns a new access token and a new refresh token; old one is revoked
+* Reusing a revoked refresh token returns 401",High,phase-1,auth
+205,2,Story,Logout,"As a user I want to log out so that my session ends.
+
+Endpoint: POST /api/v1/auth/logout
+
+Acceptance criteria:
+* Refresh token is revoked
+* Subsequent refresh with that token fails",High,phase-1,auth
+206,2,Task,get_current_user dependency,"Goal: one reusable way to identify the caller.
+
+Acceptance criteria:
+* Decodes and validates JWT, loads user from DB
+* Missing/invalid/expired token returns 401
+* Suspended user returns 403 even with a valid token",Highest,phase-1,auth
+207,2,Task,Role-check dependency (require_role),"Goal: declarative ROLE check on endpoints.
+
+Acceptance criteria:
+* require_role(Role.INSTRUCTOR) style dependency
+* Wrong role returns 403
+* Unit tests for each role combination",Highest,phase-1,auth
+208,2,Story,View and update my profile,"As a user I want to manage my profile.
+
+Endpoints: GET /api/v1/users/me, PATCH /api/v1/users/me
+
+Acceptance criteria:
+* Can update full_name and bio
+* Cannot change email, role or status through this endpoint",High,phase-1,auth
+209,2,Story,Change my password,"As a user I want to change my password.
+
+Endpoint: POST /api/v1/users/me/change-password
+
+Acceptance criteria:
+* Requires current password
+* New password validated and hashed
+* All refresh tokens of the user are revoked after change",Medium,phase-1,auth
+210,2,Story,Password reset via email,"As a user who forgot my password I want to reset it by email.
+
+Acceptance criteria:
+* Request reset sends a time-limited single-use token (console email backend in dev)
+* Token can set a new password once",Low,phase-8,auth
+211,2,Story,Email verification,"As the platform I want users to verify their email.
+
+Acceptance criteria:
+* is_verified flag on user
+* Verification link with signed token
+* Decide which actions require verified email",Low,phase-8,auth
+301,3,Story,Categories table and admin CRUD,"As an admin I want to manage categories so that courses and posts are organized.
+
+Endpoints: POST/PATCH/DELETE /api/v1/admin/categories
+
+Acceptance criteria:
+* Columns: id, name (unique), slug (unique), description
+* Slug generated from name
+* Cannot delete a category that is in use (409)",High,phase-2,admin
+302,3,Story,List categories publicly,"As a visitor I want to see categories so that I can filter courses.
+
+Endpoint: GET /api/v1/categories
+
+Acceptance criteria:
+* Public, no auth
+* Sorted by name",High,phase-2,public
+401,4,Story,Courses table,"As a developer I need a courses table.
+
+Acceptance criteria:
+* Columns: id, instructor_id (FK users), category_id (FK), title, slug (unique), subtitle, description, level (beginner/intermediate/advanced), language, thumbnail_url, status (draft/published/archived), published_at, created_at, updated_at
+* Indexes on status, category_id, instructor_id
+* No price column yet (see E15)",Highest,phase-2,instructor
+402,4,Story,Create a course as draft,"As an instructor I want to create a course so that I can start building it.
+
+Endpoint: POST /api/v1/courses
+
+Acceptance criteria:
+* ROLE check: only instructors (403 for students)
+* instructor_id taken from the token, never from the request body
+* New course status is draft",Highest,phase-2,instructor
+403,4,Task,Ownership dependency (get_owned_course),"Goal: reusable OWNERSHIP check.
+
+Acceptance criteria:
+* Loads course by id (404 if missing)
+* 403 if course.instructor_id != current user id
+* Admin bypass is explicit and documented
+* Tests: owner OK, other instructor 403, student 403",Highest,phase-2,instructor
+404,4,Story,Edit my course,"As an instructor I want to edit my course details.
+
+Endpoint: PATCH /api/v1/courses/{course_id}
+
+Acceptance criteria:
+* Only the owner can edit (uses ownership dependency)
+* Partial update; slug regenerated if title changes and course is draft",Highest,phase-2,instructor
+405,4,Story,Delete or archive my course,"As an instructor I want to remove a course I no longer need.
+
+Endpoint: DELETE /api/v1/courses/{course_id}
+
+Acceptance criteria:
+* Owner only
+* If no enrollments: hard delete (cascade sections/lessons)
+* If enrollments exist: status becomes archived; enrolled students keep access; hidden from catalog",High,phase-2,instructor
+406,4,Story,Publish and unpublish my course,"As an instructor I want to publish my course so students can find it.
+
+Endpoints: POST /api/v1/courses/{course_id}/publish, POST /api/v1/courses/{course_id}/unpublish
+
+Acceptance criteria:
+* Owner only
+* Publish fails (422) if course has no lessons or no category
+* published_at set on first publish
+* Unpublished course hidden from catalog; existing students keep access",Highest,phase-2,instructor
+407,4,Story,List my own courses,"As an instructor I want to see all my courses including drafts.
+
+Endpoint: GET /api/v1/instructor/courses
+
+Acceptance criteria:
+* Returns only courses owned by the caller, all statuses
+* Paginated and filterable by status",High,phase-2,instructor
+501,5,Story,Sections and lessons tables,"As a developer I need tables for curriculum.
+
+Acceptance criteria:
+* sections: id, course_id (FK cascade), title, position
+* lessons: id, section_id (FK cascade), title, type (video/article), content (article text), video_path, duration_seconds, is_free_preview, position
+* Unique (course_id, position) / (section_id, position) or ordering strategy documented",Highest,phase-2,instructor
+502,5,Story,Create edit and delete sections,"As an instructor I want to organize my course into sections.
+
+Endpoints: POST /api/v1/courses/{course_id}/sections, PATCH/DELETE /api/v1/sections/{section_id}
+
+Acceptance criteria:
+* Owner of the parent course only
+* New section appended at the end
+* Deleting a section deletes its lessons",Highest,phase-2,instructor
+503,5,Story,Reorder sections,"As an instructor I want to change the order of sections.
+
+Endpoint: PUT /api/v1/courses/{course_id}/sections/order
+
+Acceptance criteria:
+* Body is the full ordered list of section ids
+* Rejects ids that do not belong to the course
+* Positions updated in a single transaction",Medium,phase-2,instructor
+504,5,Story,Create edit and delete lessons,"As an instructor I want to add lessons to a section.
+
+Endpoints: POST /api/v1/sections/{section_id}/lessons, PATCH/DELETE /api/v1/lessons/{lesson_id}
+
+Acceptance criteria:
+* Owner of the parent course only (ownership resolved through section -> course)
+* Type video or article; article requires content
+* is_free_preview flag can be set",Highest,phase-2,instructor
+505,5,Story,Reorder lessons and move between sections,"As an instructor I want to reorder lessons.
+
+Endpoint: PUT /api/v1/sections/{section_id}/lessons/order
+
+Acceptance criteria:
+* Reorder within a section
+* Move lesson to another section of the same course
+* Single transaction",Medium,phase-2,instructor
+506,5,Story,View full curriculum as owner,"As an instructor I want to see my full curriculum including lesson content.
+
+Endpoint: GET /api/v1/courses/{course_id}/curriculum
+
+Acceptance criteria:
+* Owner sees everything regardless of status
+* Sections and lessons returned in position order",High,phase-2,instructor
+601,6,Story,List published courses with pagination,"As a visitor I want to browse courses.
+
+Endpoint: GET /api/v1/courses
+
+Acceptance criteria:
+* Only status = published
+* Pagination (page, size) with total count in response
+* Each item: title, subtitle, thumbnail, instructor name, category, level, avg rating, review count",High,phase-3,public
+602,6,Story,Search filter and sort courses,"As a visitor I want to find relevant courses.
+
+Acceptance criteria:
+* Keyword search on title/subtitle (ILIKE first; Postgres full-text search as stretch)
+* Filter by category slug, level, instructor
+* Sort by newest, highest rated, most enrolled",High,phase-3,public
+603,6,Story,View course detail page,"As a visitor I want to see course details before enrolling.
+
+Endpoint: GET /api/v1/courses/{slug}
+
+Acceptance criteria:
+* Published courses only (404 otherwise, unless owner/admin)
+* Includes curriculum outline: section and lesson titles, durations, preview flags - NOT lesson content
+* Includes instructor summary, rating, enrollment count",High,phase-3,public
+604,6,Story,Watch free preview lessons,"As a visitor I want to watch preview lessons.
+
+Acceptance criteria:
+* Lessons with is_free_preview = true are accessible without enrollment or login
+* Other lessons return 401/403",Medium,phase-3,public
+605,6,Story,Public instructor profile,"As a visitor I want to view an instructor's profile.
+
+Endpoint: GET /api/v1/instructors/{instructor_id}
+
+Acceptance criteria:
+* Shows name, headline, bio, avatar, published courses, total students, avg rating
+* Never exposes email or private fields",Medium,phase-3,public
+701,7,Story,Enrollments table,"As a developer I need to store enrollments.
+
+Acceptance criteria:
+* Columns: id, user_id, course_id, enrolled_at, completed_at, last_lesson_id
+* Unique constraint (user_id, course_id)",Highest,phase-3,student
+702,7,Story,Enroll in a course,"As a student I want to enroll in a free course.
+
+Endpoint: POST /api/v1/courses/{course_id}/enroll
+
+Acceptance criteria:
+* Course must be published
+* Students and instructors can enroll; instructors CANNOT enroll in their own course (422)
+* Already enrolled returns 409
+* Returns the enrollment",Highest,phase-3,student
+703,7,Story,List my enrolled courses,"As a student I want to see the courses I am taking.
+
+Endpoint: GET /api/v1/me/enrollments
+
+Acceptance criteria:
+* Each item includes course summary and progress percentage
+* Includes archived/unpublished courses I was already enrolled in",Highest,phase-3,student
+704,7,Task,Enrollment check dependency,"Goal: reusable RELATIONSHIP check.
+
+Acceptance criteria:
+* require_enrollment(course_id) dependency
+* 403 if not enrolled (owner and admin bypass explicitly)
+* Tests for enrolled, not enrolled, owner, admin",Highest,phase-3,student
+705,7,Story,Access lesson content,"As an enrolled student I want to open a lesson.
+
+Endpoint: GET /api/v1/lessons/{lesson_id}
+
+Acceptance criteria:
+* Allowed if enrolled, free preview, owner or admin
+* Returns article content or a video URL + list of materials
+* Updates enrollment.last_lesson_id",Highest,phase-3,student
+706,7,Story,Mark lesson complete or incomplete,"As a student I want to track which lessons I finished.
+
+Endpoints: POST/DELETE /api/v1/lessons/{lesson_id}/complete
+
+Acceptance criteria:
+* lesson_progress table: user_id, lesson_id, completed_at; unique (user_id, lesson_id)
+* Enrollment required
+* Idempotent (marking twice does not error)
+* When all lessons complete, enrollment.completed_at is set",Highest,phase-3,student
+707,7,Story,View my progress in a course,"As a student I want to see my progress.
+
+Endpoint: GET /api/v1/courses/{course_id}/progress
+
+Acceptance criteria:
+* Returns completed count, total lessons, percentage, last lesson, list of completed lesson ids
+* Calculated with SQL (COUNT/JOIN), not by loading every row into Python",High,phase-3,student
+708,7,Story,Unenroll from a course,"As a student I want to leave a course.
+
+Endpoint: DELETE /api/v1/courses/{course_id}/enroll
+
+Acceptance criteria:
+* Removes enrollment and progress
+* Decide whether the review is kept (document decision)",Low,phase-3,student
+801,8,Story,Reviews table,"As a developer I need to store reviews.
+
+Acceptance criteria:
+* Columns: id, user_id, course_id, rating (1-5 CHECK constraint), comment, is_removed, removed_reason, removed_by, created_at, updated_at
+* Unique (user_id, course_id) - one review per course",High,phase-4,student
+802,8,Story,Write a review,"As an enrolled student I want to review a course.
+
+Endpoint: POST /api/v1/courses/{course_id}/reviews
+
+Acceptance criteria:
+* Must be enrolled
+* Instructor cannot review own course
+* Second review returns 409",High,phase-4,student
+803,8,Story,Edit or delete my review,"As a student I want to change my review.
+
+Endpoints: PATCH/DELETE /api/v1/reviews/{review_id}
+
+Acceptance criteria:
+* Ownership check: only the author
+* Removed (moderated) reviews cannot be edited",High,phase-4,student
+804,8,Story,List reviews of a course,"As a visitor I want to read reviews.
+
+Endpoint: GET /api/v1/courses/{course_id}/reviews
+
+Acceptance criteria:
+* Public, paginated, newest first
+* Removed reviews are hidden
+* Shows reviewer name and avatar only",High,phase-4,public
+805,8,Story,Course rating aggregation,"As a visitor I want to see average rating and count.
+
+Acceptance criteria:
+* Average and count computed with SQL AVG/COUNT, excluding removed reviews
+* Shown in catalog and detail page
+* Rating distribution (how many 5/4/3/2/1 stars) on detail page",Medium,phase-4,public
+806,8,Story,Instructor reply to a review,"As an instructor I want to reply to reviews on my course.
+
+Acceptance criteria:
+* One reply per review, owner of course only",Low,phase-4,instructor
+901,9,Story,Instructor applications table,"As a developer I need to store applications.
+
+Acceptance criteria:
+* Columns: id, user_id, headline, bio, expertise, sample_links, status (pending/approved/rejected), rejection_reason, reviewed_by, reviewed_at, created_at",High,phase-5,admin
+902,9,Story,Apply to become an instructor,"As a student I want to apply to teach.
+
+Endpoint: POST /api/v1/instructor-applications
+
+Acceptance criteria:
+* Only role student
+* Only one pending application at a time (409)
+* Can re-apply after rejection",High,phase-5,student
+903,9,Story,View my application status,"As an applicant I want to see the status of my application.
+
+Endpoint: GET /api/v1/instructor-applications/me
+
+Acceptance criteria:
+* Shows status and rejection reason if rejected",Medium,phase-5,student
+904,9,Story,Admin lists applications,"As an admin I want to review applications.
+
+Endpoint: GET /api/v1/admin/instructor-applications
+
+Acceptance criteria:
+* Filter by status, default pending
+* Paginated, oldest first",High,phase-5,admin
+905,9,Story,Approve or reject an application,"As an admin I want to decide on applications.
+
+Endpoints: POST /api/v1/admin/instructor-applications/{id}/approve, .../reject
+
+Acceptance criteria:
+* Approve: application approved AND user.role becomes instructor in the SAME transaction
+* Reject requires a reason
+* Only pending applications can be decided (409 otherwise)
+* Action written to audit log",High,phase-5,admin
+1001,10,Task,Create first admin via CLI command,"Goal: bootstrap the first admin safely (admins are never created via public API).
+
+Acceptance criteria:
+* python -m app.cli create-admin --email ... prompts for password
+* Idempotent / clear error if user exists",High,phase-5,admin
+1002,10,Story,List and search users,"As an admin I want to find users.
+
+Endpoint: GET /api/v1/admin/users
+
+Acceptance criteria:
+* Filter by role, status; search by email/name
+* Paginated",High,phase-5,admin
+1003,10,Story,Suspend and unsuspend a user,"As an admin I want to suspend abusive users.
+
+Endpoints: PATCH /api/v1/admin/users/{user_id}/suspend, .../unsuspend
+
+Acceptance criteria:
+* Requires a reason
+* Suspended user's refresh tokens revoked; access tokens rejected by get_current_user
+* Admin cannot suspend themselves or another admin
+* Written to audit log",High,phase-5,admin
+1004,10,Story,Remove inappropriate review,"As an admin I want to remove bad reviews.
+
+Endpoint: DELETE /api/v1/admin/reviews/{review_id}
+
+Acceptance criteria:
+* Soft delete: is_removed = true, reason and admin id stored
+* Course rating recalculates without it
+* Written to audit log",High,phase-5,admin
+1005,10,Story,Moderate courses and blog posts,"As an admin I want to unpublish inappropriate content.
+
+Acceptance criteria:
+* Admin can unpublish any course or blog post with a reason
+* Owner can see the moderation reason
+* Written to audit log",Medium,phase-5,admin
+1006,10,Story,Audit log of admin actions,"As the platform I want a record of admin actions.
+
+Acceptance criteria:
+* audit_logs table: id, actor_id, action, target_type, target_id, details (JSONB), created_at
+* Written by the service layer in the same transaction as the action
+* GET /api/v1/admin/audit-logs paginated and filterable",Medium,phase-5,admin
+1007,10,Story,Platform statistics,"As an admin I want an overview of the platform.
+
+Endpoint: GET /api/v1/admin/stats
+
+Acceptance criteria:
+* Users by role and status, courses by status, total enrollments, total reviews
+* Top 5 courses by enrollments and by rating
+* New signups and enrollments per day for the last 30 days (GROUP BY date)",Medium,phase-8,admin
+1101,11,Task,Storage abstraction with local disk implementation,"Goal: business code never touches the file system directly.
+
+Acceptance criteria:
+* StorageBackend interface: save, delete, open/stream, url_for
+* LocalStorage implementation writing under UPLOAD_DIR
+* Generated unique file names (no user-controlled paths)
+* Swappable later for S3 without changing services",High,phase-6,system
+1102,11,Story,Upload lesson video,"As an instructor I want to upload a video for a lesson.
+
+Endpoint: POST /api/v1/lessons/{lesson_id}/video
+
+Acceptance criteria:
+* Owner only; lesson type must be video
+* Allowed types: mp4, webm; max size from settings
+* Streamed to disk in chunks (not loaded fully in memory)
+* Replacing a video deletes the old file",High,phase-6,instructor
+1103,11,Story,Stream lesson video with access check,"As an enrolled student I want to watch the video.
+
+Endpoint: GET /api/v1/lessons/{lesson_id}/video
+
+Acceptance criteria:
+* Same access rules as lesson content (enrolled / preview / owner / admin)
+* Supports HTTP Range requests so the player can seek
+* Files are NOT served from a public static folder",High,phase-6,student
+1104,11,Story,Attach materials below a lesson,"As an instructor I want to share key materials under the video.
+
+Endpoints: POST /api/v1/lessons/{lesson_id}/resources, DELETE /api/v1/resources/{resource_id}
+
+Acceptance criteria:
+* lesson_resources table: id, lesson_id, title, type (file/link), file_path, url, size_bytes, position
+* File types allowed: pdf, zip, pptx, docx, txt, images
+* External links validated as URLs
+* Owner only",High,phase-6,instructor
+1105,11,Story,Download lesson materials,"As an enrolled student I want to download materials.
+
+Endpoint: GET /api/v1/resources/{resource_id}/download
+
+Acceptance criteria:
+* Same access rules as the lesson
+* Correct Content-Disposition with original file name",High,phase-6,student
+1106,11,Story,Upload course thumbnail and user avatar,"As an instructor/user I want to upload images.
+
+Acceptance criteria:
+* Images only (jpg, png, webp), size limited
+* Thumbnails and avatars are publicly readable
+* Old image deleted on replace",Medium,phase-6,instructor
+1201,12,Story,Blog tables (posts tags post_tags),"As a developer I need to store blog posts.
+
+Acceptance criteria:
+* blog_posts: id, author_id, category_id, title, slug (unique), excerpt, content, cover_image_url, status (draft/published), published_at, created_at, updated_at
+* tags: id, name, slug
+* blog_post_tags: many-to-many join table with composite primary key",Medium,phase-7,instructor
+1202,12,Story,Write a blog post,"As an instructor I want to write articles on any topic.
+
+Endpoint: POST /api/v1/blog/posts
+
+Acceptance criteria:
+* Instructors only
+* Created as draft; tags created on the fly if they do not exist",Medium,phase-7,instructor
+1203,12,Story,Edit publish and delete my blog post,"As an instructor I want to manage my posts.
+
+Endpoints: PATCH/DELETE /api/v1/blog/posts/{post_id}, POST .../publish, .../unpublish
+
+Acceptance criteria:
+* Ownership check: author only (admin can unpublish via moderation)
+* published_at set on first publish",Medium,phase-7,instructor
+1204,12,Story,Browse and read blog posts,"As a visitor I want to read blog posts.
+
+Endpoints: GET /api/v1/blog/posts, GET /api/v1/blog/posts/{slug}
+
+Acceptance criteria:
+* Published only; paginated; filter by category, tag, author; keyword search
+* Detail shows author summary and tags",Medium,phase-7,public
+1205,12,Story,List my blog posts,"As an instructor I want to see all my posts including drafts.
+
+Endpoint: GET /api/v1/instructor/blog/posts",Medium,phase-7,instructor
+1206,12,Story,Blog post cover image,"As an instructor I want a cover image on my post.
+
+Acceptance criteria:
+* Uses the storage abstraction; images only",Low,phase-7,instructor
+1301,13,Story,See enrolled students and their progress,"As an instructor I want to see who is taking my course.
+
+Endpoint: GET /api/v1/instructor/courses/{course_id}/students
+
+Acceptance criteria:
+* Owner only
+* Student name, enrolled date, progress percentage, completed flag
+* Paginated, sortable by progress or date",Medium,phase-8,instructor
+1302,13,Story,See reviews across my courses,"As an instructor I want to read all feedback in one place.
+
+Endpoint: GET /api/v1/instructor/reviews
+
+Acceptance criteria:
+* Filter by course and rating
+* Paginated, newest first",Medium,phase-8,instructor
+1303,13,Story,Instructor dashboard statistics,"As an instructor I want a summary of my performance.
+
+Endpoint: GET /api/v1/instructor/stats
+
+Acceptance criteria:
+* Total students, total courses by status, average rating, enrollments per course, completion rate",Medium,phase-8,instructor
+1401,14,Task,Authorization test matrix,"Goal: prove every role/ownership/enrollment rule.
+
+Acceptance criteria:
+* Parametrized tests for each protected endpoint x (anonymous, student, other instructor, owner, admin, suspended user)",High,phase-8,system
+1402,14,Task,Development seed data script,"Goal: realistic data for manual testing.
+
+Acceptance criteria:
+* Creates admin, instructors, students, categories, courses with lessons, enrollments, reviews, blog posts
+* Safe to run repeatedly",Medium,phase-8,system
+1403,14,Task,OpenAPI documentation polish,"Goal: Swagger docs that explain the API.
+
+Acceptance criteria:
+* Tags per module, summaries, response models, example payloads, documented error responses",Medium,phase-8,system
+1404,14,Task,README and architecture documentation,"Goal: anyone can understand and run the project.
+
+Acceptance criteria:
+* Setup steps, env vars, running tests, migrations
+* Architecture diagram and ERD in docs/",Medium,phase-8,system
+1405,14,Task,Rate limit login endpoint,"Goal: basic brute-force protection.
+
+Acceptance criteria:
+* Too many failed logins from same IP/email returns 429",Low,phase-8,system
+1406,14,Task,CI pipeline with GitHub Actions,"Goal: tests and lint run on every push.
+
+Acceptance criteria:
+* Workflow runs ruff and pytest against a Postgres service container",Low,phase-8,system
+1501,15,Story,Add course price,"As an instructor I want to set a price on my course.
+
+Acceptance criteria:
+* price (NUMERIC 10,2, default 0) and currency on courses
+* Free courses keep current enrollment flow",Low,backlog,instructor
+1502,15,Story,Mock checkout and orders,"As a student I want to buy a paid course.
+
+Acceptance criteria:
+* orders table: user, course, amount, status
+* Mock payment endpoint marks order paid and creates enrollment in one transaction
+* Paid courses cannot be enrolled for free",Low,backlog,student
+1503,15,Story,Wishlist,"As a student I want to save courses for later.
+
+Acceptance criteria:
+* Add/remove/list; unique (user_id, course_id)",Low,backlog,student
+1504,15,Story,Blog post comments,"As a user I want to comment on blog posts.
+
+Acceptance criteria:
+* Logged-in users comment; author and admin can delete",Low,backlog,student
+1505,15,Story,Course completion certificate,"As a student I want a certificate when I finish a course.
+
+Acceptance criteria:
+* Available when enrollment.completed_at is set; unique certificate code verifiable publicly",Low,backlog,student
