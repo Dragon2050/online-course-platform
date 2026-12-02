@@ -55,7 +55,7 @@ Layered architecture: **router -> service -> repository -> model**.
 ## Current progress
 > Update this section at the end of every session, before pushing.
 
-- **Done:** KAN-16 (Git repo, `.gitignore`, `README.md`, pushed to GitHub). Tools installed: uv, Docker Desktop, VS Code extensions.
-- **In progress:** committing `CLAUDE.md` (finishes KAN-16).
-- **Next:** KAN-17 - Python environment with uv (pin Python 3.13, `pyproject.toml`, install dependencies).
+- **Done:** KAN-16 (Git repo, `.gitignore`, `README.md`, `CLAUDE.md`, pushed to GitHub). Tools installed on laptop 1: uv, Docker Desktop, VS Code extensions.
+- **In progress:** nothing. Session ended 2026-12-03.
+- **Next:** KAN-17 - first step: `git switch -c feature/KAN-17-python-setup`, then Python environment with uv (pin Python 3.13, `pyproject.toml`, install dependencies).
 - **Notes:** System Python is 3.15 (too new for some libraries), so use uv-managed Python 3.13 for this project.
