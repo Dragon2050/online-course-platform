@@ -56,6 +56,12 @@ Layered architecture: **router -> service -> repository -> model**.
 > Update this section at the end of every session, before pushing.
 
 - **Done:** KAN-16 (Git repo, `.gitignore`, `README.md`, `CLAUDE.md`, pushed to GitHub). Tools installed on laptop 1: uv, Docker Desktop, VS Code extensions.
-- **In progress:** nothing. Session ended 2026-12-03.
-- **Next:** KAN-17 - first step: `git switch -c feature/KAN-17-python-setup`, then Python environment with uv (pin Python 3.13, `pyproject.toml`, install dependencies).
+- **In progress:** KAN-17 on branch `feature/KAN-17-python-setup` (pushed). Done so far: Python 3.13 pinned
+  (`.python-version`), `pyproject.toml` created with `uv init --bare` + description. Session ended 2026-12-07.
+- **Next:** install runtime dependencies:
+  `uv add "fastapi[standard]" "sqlalchemy[asyncio]" asyncpg alembic pydantic-settings pyjwt "pwdlib[argon2]"`
+  (explanation of each library was already given), then check with
+  `uv run python -c "import fastapi, sqlalchemy, asyncpg; print('All good!')"`. After that: dev dependencies.
+- **Other laptop:** before continuing there, run `git fetch` then `git switch feature/KAN-17-python-setup`
+  (and `uv python install 3.13` once).
 - **Notes:** System Python is 3.15 (too new for some libraries), so use uv-managed Python 3.13 for this project.

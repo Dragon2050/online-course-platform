@@ -1,0 +1,6 @@
+[project]
+name = "online-course-platform"
+version = "0.1.0"
+description = "Mini Udemy: Online Course Platform REST API"
+requires-python = ">=3.13"
+dependencies = []
