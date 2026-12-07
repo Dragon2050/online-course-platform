@@ -56,12 +56,16 @@ Layered architecture: **router -> service -> repository -> model**.
 > Update this section at the end of every session, before pushing.
 
 - **Done:** KAN-16 (Git repo, `.gitignore`, `README.md`, `CLAUDE.md`, pushed to GitHub). Tools installed on laptop 1: uv, Docker Desktop, VS Code extensions.
-- **In progress:** KAN-17 on branch `feature/KAN-17-python-setup` (pushed). Done so far: Python 3.13 pinned
-  (`.python-version`), `pyproject.toml` created with `uv init --bare` + description. Session ended 2026-12-07.
-- **Next:** install runtime dependencies:
-  `uv add "fastapi[standard]" "sqlalchemy[asyncio]" asyncpg alembic pydantic-settings pyjwt "pwdlib[argon2]"`
-  (explanation of each library was already given), then check with
-  `uv run python -c "import fastapi, sqlalchemy, asyncpg; print('All good!')"`. After that: dev dependencies.
-- **Other laptop:** before continuing there, run `git fetch` then `git switch feature/KAN-17-python-setup`
-  (and `uv python install 3.13` once).
+- **In progress:** KAN-17 on branch `feature/KAN-17-python-setup` (pushed). All setup work done: Python 3.13
+  pinned, `pyproject.toml` with 7 runtime deps + dev group (pytest, pytest-asyncio, ruff), `uv.lock` committed,
+  VS Code interpreter set to `.venv`. Session ended 2026-12-08.
+- **Next:** finish KAN-17 by opening a **pull request** on GitHub (feature branch -> main), merging it, then
+  `git switch main` + `git pull` and moving KAN-17 to Done. First PR ever: explain what a PR is and why we use it.
+  Then KAN-18 (layered folder structure): explain the architecture before creating any folders.
+- **Other laptop (one-time):** `git fetch` -> `git switch feature/KAN-17-python-setup` (or `main` after merge) ->
+  `uv python install 3.13` -> `uv sync` -> select the `.venv` interpreter in VS Code.
+  `.vscode/settings.json` is git-ignored, so set it again there:
+  `"python-envs.defaultEnvManager": "ms-python.python:venv"` and
+  `"python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe"`.
+  If the terminal won't activate: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
 - **Notes:** System Python is 3.15 (too new for some libraries), so use uv-managed Python 3.13 for this project.
