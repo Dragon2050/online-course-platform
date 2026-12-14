@@ -55,15 +55,20 @@ Layered architecture: **router -> service -> repository -> model**.
 ## Current progress
 > Update this section at the end of every session, before pushing.
 
-- **Done:** KAN-16 (Git repo, `.gitignore`, `README.md`, `CLAUDE.md`, pushed to GitHub). Tools installed on laptop 1: uv, Docker Desktop, VS Code extensions.
-- **In progress:** KAN-17 on branch `feature/KAN-17-python-setup` (pushed). All setup work done: Python 3.13
-  pinned, `pyproject.toml` with 7 runtime deps + dev group (pytest, pytest-asyncio, ruff), `uv.lock` committed,
-  VS Code interpreter set to `.venv`. Session ended 2026-12-08.
-- **Next:** finish KAN-17 by opening a **pull request** on GitHub (feature branch -> main), merging it, then
-  `git switch main` + `git pull` and moving KAN-17 to Done. First PR ever: explain what a PR is and why we use it.
-  Then KAN-18 (layered folder structure): explain the architecture before creating any folders.
-- **Other laptop (one-time):** `git fetch` -> `git switch feature/KAN-17-python-setup` (or `main` after merge) ->
-  `uv python install 3.13` -> `uv sync` -> select the `.venv` interpreter in VS Code.
+- **Done:** KAN-16 (Git repo, `.gitignore`, `README.md`, `CLAUDE.md`). KAN-17 (Python 3.13 pinned, `pyproject.toml`
+  with 7 runtime deps + dev group pytest/pytest-asyncio/ruff, `uv.lock`), merged via PR #1, branch deleted.
+  The user has learned: branches, commits, pull requests, merging, deleting merged branches.
+- **Laptops:** home laptop fully set up (uv, Docker Desktop, VS Code + `.venv` interpreter).
+  Office laptop: has Git + uv, code pulled; **NOT yet done there:** `git switch main` -> `git pull` -> `uv sync` ->
+  check `uv run python -c "import fastapi, sqlalchemy, pydantic_settings, jwt, pwdlib; print('All good!')"` ->
+  VS Code interpreter setup (below). Docker NOT installed there yet (needed from KAN-19).
+- **Next session:** if on the office laptop, finish its setup first (one step at a time). Then KAN-18 (layered
+  folder structure) on a new branch `feature/KAN-18-project-structure`. The architecture was already explained
+  (restaurant analogy: router=waiter, schema=order form, service=chef, repository=storekeeper, model=shelves;
+  feature-based modules under `app/modules/`). Session ended 2026-12-14.
+- **Pending idea:** write the README "Getting Started" section (human setup checklist); user hasn't decided yet.
+- **Other laptop (one-time):** `git switch main` -> `git pull` -> `uv sync` (installs Python 3.13 automatically)
+  -> select the `.venv` interpreter in VS Code.
   `.vscode/settings.json` is git-ignored, so set it again there:
   `"python-envs.defaultEnvManager": "ms-python.python:venv"` and
   `"python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe"`.
