@@ -58,19 +58,24 @@ Layered architecture: **router -> service -> repository -> model**.
 - **Done:** KAN-16 (Git repo, `.gitignore`, `README.md`, `CLAUDE.md`). KAN-17 (Python 3.13 pinned, `pyproject.toml`
   with 7 runtime deps + dev group pytest/pytest-asyncio/ruff, `uv.lock`), merged via PR #1, branch deleted.
   The user has learned: branches, commits, pull requests, merging, deleting merged branches.
-- **Laptops:** home laptop fully set up (uv, Docker Desktop, VS Code + `.venv` interpreter).
-  Office laptop: has Git + uv, code pulled; **NOT yet done there:** `git switch main` -> `git pull` -> `uv sync` ->
-  check `uv run python -c "import fastapi, sqlalchemy, pydantic_settings, jwt, pwdlib; print('All good!')"` ->
-  VS Code interpreter setup (below). Docker NOT installed there yet (needed from KAN-19).
-- **Next session:** if on the office laptop, finish its setup first (one step at a time). Then KAN-18 (layered
-  folder structure) on a new branch `feature/KAN-18-project-structure`. The architecture was already explained
-  (restaurant analogy: router=waiter, schema=order form, service=chef, repository=storekeeper, model=shelves;
-  feature-based modules under `app/modules/`). Session ended 2026-12-14.
+- **In progress:** KAN-18 (Jira: In Progress) on branch `feature/KAN-18-project-structure`, all work pushed.
+  Decision: **feature-based modules** (Jira card description updated to match). Built: `app/`, `app/core/`,
+  `app/modules/`, `app/modules/users/` with empty `router.py`, `schemas.py`, `service.py`, `repository.py`,
+  `models.py` (every package has an empty `__init__.py`), plus `docs/architecture.md` (written by Claude at the
+  user's request; the user may reword it). The user has learned: modules vs packages and why `__init__.py` exists.
+  Mounting routers under `/api/v1` belongs to KAN-23, not KAN-18.
+- **Next session:** `git pull` on the KAN-18 branch, then finish KAN-18: open a pull request -> merge ->
+  delete the branch -> `git switch main` + `git pull` -> move KAN-18 to Done. Then KAN-19 (PostgreSQL with
+  Docker Compose). Session ended 2026-12-22.
+- **Laptops:** both fully set up and in sync.
+  - **Home laptop (Windows):** uv, Docker Desktop, VS Code + `.venv` interpreter, `.env.jira`.
+  - **Office laptop (Ubuntu 26.04):** Git, GitHub CLI (`gh`, logged in as Dragon2050, used by Git for HTTPS),
+    uv, Python 3.13 via `uv sync`, VS Code (snap) + extensions, `.env.jira` (own API token, tested),
+    Docker Engine + Compose v2 from Ubuntu packages (user is in the `docker` group, no sudo needed).
 - **Pending idea:** write the README "Getting Started" section (human setup checklist); user hasn't decided yet.
-- **Other laptop (one-time):** `git switch main` -> `git pull` -> `uv sync` (installs Python 3.13 automatically)
-  -> select the `.venv` interpreter in VS Code.
-  `.vscode/settings.json` is git-ignored, so set it again there:
-  `"python-envs.defaultEnvManager": "ms-python.python:venv"` and
-  `"python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe"`.
-  If the terminal won't activate: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
-- **Notes:** System Python is 3.15 (too new for some libraries), so use uv-managed Python 3.13 for this project.
+- **VS Code `.vscode/settings.json`** is git-ignored, so each laptop has its own:
+  `"python-envs.defaultEnvManager": "ms-python.python:venv"` plus `"python.defaultInterpreterPath"` set to
+  `"${workspaceFolder}\\.venv\\Scripts\\python.exe"` on Windows or `"${workspaceFolder}/.venv/bin/python"` on Linux.
+  Windows only, if the terminal won't activate: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
+- **Notes:** System Python is 3.15 on the home laptop and 3.14 on the office laptop, so always use the uv-managed
+  Python 3.13 for this project.
