@@ -58,15 +58,27 @@ Layered architecture: **router -> service -> repository -> model**.
 - **Done:** KAN-16 (Git repo, `.gitignore`, `README.md`, `CLAUDE.md`). KAN-17 (Python 3.13 pinned, `pyproject.toml`
   with 7 runtime deps + dev group pytest/pytest-asyncio/ruff, `uv.lock`), merged via PR #1, branch deleted.
   The user has learned: branches, commits, pull requests, merging, deleting merged branches.
-- **In progress:** KAN-18 (Jira: In Progress) on branch `feature/KAN-18-project-structure`, all work pushed.
-  Decision: **feature-based modules** (Jira card description updated to match). Built: `app/`, `app/core/`,
-  `app/modules/`, `app/modules/users/` with empty `router.py`, `schemas.py`, `service.py`, `repository.py`,
-  `models.py` (every package has an empty `__init__.py`), plus `docs/architecture.md` (written by Claude at the
-  user's request; the user may reword it). The user has learned: modules vs packages and why `__init__.py` exists.
-  Mounting routers under `/api/v1` belongs to KAN-23, not KAN-18.
-- **Next session:** `git pull` on the KAN-18 branch, then finish KAN-18: open a pull request -> merge ->
-  delete the branch -> `git switch main` + `git pull` -> move KAN-18 to Done. Then KAN-19 (PostgreSQL with
-  Docker Compose). Session ended 2026-12-22.
+  KAN-18 (layered folder structure), merged via PR #2, branch deleted, Jira Done. Decision: **feature-based
+  modules** (Jira card updated to match): `app/core/`, `app/modules/users/` with empty `router.py`, `schemas.py`,
+  `service.py`, `repository.py`, `models.py`, every package has an `__init__.py`; `docs/architecture.md` (written
+  by Claude at the user's request; the user may reword it). Mounting routers under `/api/v1` belongs to KAN-23.
+  The user has also learned: modules vs packages, `__init__.py`, reviewing their own PR (Files changed tab).
+- **In progress:** KAN-19 (PostgreSQL with Docker Compose; Jira: In Progress) on branch
+  `feature/KAN-19-postgres-docker`. The user has learned: what Docker is, image / container / volume / Compose,
+  YAML indentation (2 spaces per level).
+  - Done: step 1 branch, step 2 Docker concepts, step 3 `docker-compose.yml` (service `db`, `postgres:18`,
+    container `ocp-postgres`, `restart: unless-stopped`, user `ocp`, password `ocp_dev_password`, database
+    `ocp_dev`, port 5432), step 4 named volume `pgdata` mounted at `/var/lib/postgresql` (PostgreSQL 18 path,
+    not `/data`), step 5 `docker compose up -d` (running on the office laptop, `SELECT version()` = 18.7).
+  - **Next: step 6** create `docker/postgres/init/01-create-test-db.sql` with `CREATE DATABASE ocp_test;`
+    (separate test DB, explained but file not created yet). Then mount `./docker/postgres/init` at
+    `/docker-entrypoint-initdb.d` in the compose file; init scripts only run on an EMPTY volume, so recreate it
+    with `docker compose down -v` + `up -d` (safe now: no real data yet) and check `ocp_test` exists.
+    Then move the DB credentials from the compose file into `.env` + committed `.env.example`, optional
+    pgAdmin, and a README section explaining `docker compose up -d`. Then PR -> merge -> Jira Done.
+  - Home laptop: after pulling this branch, run `docker compose up -d` there to create its own database.
+- **Next session:** `git pull` on `feature/KAN-19-postgres-docker`, then continue KAN-19 at step 6.
+  Session ended 2026-12-23.
 - **Laptops:** both fully set up and in sync.
   - **Home laptop (Windows):** uv, Docker Desktop, VS Code + `.venv` interpreter, `.env.jira`.
   - **Office laptop (Ubuntu 26.04):** Git, GitHub CLI (`gh`, logged in as Dragon2050, used by Git for HTTPS),
