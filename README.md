@@ -58,4 +58,14 @@ Work is tracked in Jira (project key `KAN`). The full backlog lives in
 
 ## Getting Started
 
-Coming soon: setup instructions will be added as the project is built.
+### Database (PostgreSQL in Docker)
+
+1. Create your local settings file: `cp .env.example .env`, then set your own `POSTGRES_PASSWORD`.
+2. Start PostgreSQL: `docker compose up -d`
+3. Check it is running: `docker compose ps`
+
+This creates two databases: `ocp_dev` for development and `ocp_test` for automated tests.
+Data is kept in the `pgdata` volume, so it survives restarts.
+
+- Stop: `docker compose down` (data is kept)
+- Reset everything: `docker compose down -v` (**deletes all data**)

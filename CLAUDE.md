@@ -66,19 +66,21 @@ Layered architecture: **router -> service -> repository -> model**.
 - **In progress:** KAN-19 (PostgreSQL with Docker Compose; Jira: In Progress) on branch
   `feature/KAN-19-postgres-docker`. The user has learned: what Docker is, image / container / volume / Compose,
   YAML indentation (2 spaces per level).
-  - Done: step 1 branch, step 2 Docker concepts, step 3 `docker-compose.yml` (service `db`, `postgres:18`,
-    container `ocp-postgres`, `restart: unless-stopped`, user `ocp`, password `ocp_dev_password`, database
-    `ocp_dev`, port 5432), step 4 named volume `pgdata` mounted at `/var/lib/postgresql` (PostgreSQL 18 path,
-    not `/data`), step 5 `docker compose up -d` (running on the office laptop, `SELECT version()` = 18.7).
-  - **Next: step 6** create `docker/postgres/init/01-create-test-db.sql` with `CREATE DATABASE ocp_test;`
-    (separate test DB, explained but file not created yet). Then mount `./docker/postgres/init` at
-    `/docker-entrypoint-initdb.d` in the compose file; init scripts only run on an EMPTY volume, so recreate it
-    with `docker compose down -v` + `up -d` (safe now: no real data yet) and check `ocp_test` exists.
-    Then move the DB credentials from the compose file into `.env` + committed `.env.example`, optional
-    pgAdmin, and a README section explaining `docker compose up -d`. Then PR -> merge -> Jira Done.
-  - Home laptop: after pulling this branch, run `docker compose up -d` there to create its own database.
-- **Next session:** `git pull` on `feature/KAN-19-postgres-docker`, then continue KAN-19 at step 6.
-  Session ended 2026-12-23.
+  - **All acceptance criteria done** (steps 1-12): `docker-compose.yml` (service `db`, `postgres:18`, container
+    `ocp-postgres`, `restart: unless-stopped`, port 5432, credentials read from `.env` as
+    `${POSTGRES_USER:?set it in .env}` etc., no secrets in the file); named volume `pgdata` at
+    `/var/lib/postgresql` (PostgreSQL 18 path, not `/data`); init script
+    `docker/postgres/init/01-create-test-db.sql` (`CREATE DATABASE ocp_test;`) bind-mounted read-only at
+    `/docker-entrypoint-initdb.d` (runs only on an EMPTY volume); `.env.example` committed with
+    `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`; README "Getting Started > Database" section.
+    Office laptop: running, `ocp_dev` + `ocp_test` exist. pgAdmin skipped (optional; psql is enough for now).
+  - The user has also learned: `.env` vs `.env.example`, named volume vs bind mount, `down` vs `down -v`.
+  - **Next:** open a PR (title `KAN-19 Run PostgreSQL with Docker Compose`, description with `Jira: KAN-19`),
+    self-review in Files changed, merge, delete branch, `git switch main` + `git pull`, Jira Done. Then KAN-20.
+  - **Home laptop (one-time):** after pulling, `cp .env.example .env` and set a password there, then
+    `docker compose up -d` and check with `docker compose exec db psql -U ocp -d ocp_dev -c "\l"`.
+- **Next session:** `git pull` on `feature/KAN-19-postgres-docker`, then open the KAN-19 PR.
+  Session ended 2026-12-27.
 - **Laptops:** both fully set up and in sync.
   - **Home laptop (Windows):** uv, Docker Desktop, VS Code + `.venv` interpreter, `.env.jira`.
   - **Office laptop (Ubuntu 26.04):** Git, GitHub CLI (`gh`, logged in as Dragon2050, used by Git for HTTPS),
