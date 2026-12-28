@@ -63,11 +63,18 @@ Layered architecture: **router -> service -> repository -> model**.
   `service.py`, `repository.py`, `models.py`, every package has an `__init__.py`; `docs/architecture.md` (written
   by Claude at the user's request; the user may reword it). Mounting routers under `/api/v1` belongs to KAN-23.
   The user has also learned: modules vs packages, `__init__.py`, reviewing their own PR (Files changed tab).
-- **In progress:** KAN-19 (PostgreSQL with Docker Compose; Jira: In Progress) on branch
-  `feature/KAN-19-postgres-docker`. The user has learned: what Docker is, image / container / volume / Compose,
-  YAML indentation (2 spaces per level).
+- **In progress:** KAN-19 (PostgreSQL with Docker Compose; Jira: still In Progress). Main work merged via PR #3
+  (title has a typo, `...Docker Compos`; cosmetic), branch deleted. The user has learned: what Docker is, image /
+  container / volume / Compose, YAML indentation (2 spaces per level).
+  - **Security fix** on branch `fix/KAN-19-db-local-only`: port is now `"127.0.0.1:5432:5432"` (was open to the
+    whole office network), and the office DB password was changed to a random one (`openssl rand -hex 16`),
+    because `ocp_dev_password` is in the public Git history of the first KAN-19 commit and must never be used.
+    Verified: port closed on the LAN address, new password accepted, old one rejected. Note: inside the container
+    PostgreSQL trusts local connections (pg_hba), so test passwords from the host, not with `docker compose exec`.
+    **Next:** commit + push this branch, PR `KAN-19 Restrict PostgreSQL to localhost`, merge, delete branch,
+    `git switch main` + `git pull`, then move KAN-19 to Done. Then KAN-20.
   - **All acceptance criteria done** (steps 1-12): `docker-compose.yml` (service `db`, `postgres:18`, container
-    `ocp-postgres`, `restart: unless-stopped`, port 5432, credentials read from `.env` as
+    `ocp-postgres`, `restart: unless-stopped`, port 5432 (now localhost only), credentials read from `.env` as
     `${POSTGRES_USER:?set it in .env}` etc., no secrets in the file); named volume `pgdata` at
     `/var/lib/postgresql` (PostgreSQL 18 path, not `/data`); init script
     `docker/postgres/init/01-create-test-db.sql` (`CREATE DATABASE ocp_test;`) bind-mounted read-only at
@@ -75,12 +82,12 @@ Layered architecture: **router -> service -> repository -> model**.
     `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`; README "Getting Started > Database" section.
     Office laptop: running, `ocp_dev` + `ocp_test` exist. pgAdmin skipped (optional; psql is enough for now).
   - The user has also learned: `.env` vs `.env.example`, named volume vs bind mount, `down` vs `down -v`.
-  - **Next:** open a PR (title `KAN-19 Run PostgreSQL with Docker Compose`, description with `Jira: KAN-19`),
-    self-review in Files changed, merge, delete branch, `git switch main` + `git pull`, Jira Done. Then KAN-20.
-  - **Home laptop (one-time):** after pulling, `cp .env.example .env` and set a password there, then
-    `docker compose up -d` and check with `docker compose exec db psql -U ocp -d ocp_dev -c "\l"`.
-- **Next session:** `git pull` on `feature/KAN-19-postgres-docker`, then open the KAN-19 PR.
-  Session ended 2026-12-27.
+  - **Home laptop (one-time):** `git switch main` + `git pull`, `cp .env.example .env` and set a NEW random
+    password there (never `ocp_dev_password`), then `docker compose up -d` and check with
+    `docker compose exec db psql -U ocp -d ocp_dev -c "\l"`. Each laptop has its own database and password;
+    the home PC never connects to the office database.
+- **Next session:** if the fix branch is not merged yet, `git pull` on `fix/KAN-19-db-local-only` and finish it.
+  Session ended 2026-12-28.
 - **Laptops:** both fully set up and in sync.
   - **Home laptop (Windows):** uv, Docker Desktop, VS Code + `.venv` interpreter, `.env.jira`.
   - **Office laptop (Ubuntu 26.04):** Git, GitHub CLI (`gh`, logged in as Dragon2050, used by Git for HTTPS),
