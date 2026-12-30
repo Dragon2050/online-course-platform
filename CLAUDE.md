@@ -84,11 +84,13 @@ Layered architecture: **router -> service -> repository -> model**.
     `.env.example` (`DATABASE_URL` + `JWT_SECRET_KEY=change-me`). Ruff passes.
     The user has learned: pydantic-settings, `SettingsConfigDict` / `model_config`, database URL format,
     JWT / access vs refresh tokens, `SecretStr`, `uv run ruff format` / `ruff check`.
-  - **Next: step 7** (explained, not done yet): add `from pathlib import Path` (first import line) and fields
-    `upload_dir: Path = Path("media")`, `max_video_size_mb: int = 500`, `max_material_size_mb: int = 20`; add
-    `UPLOAD_DIR=media`, `MAX_VIDEO_SIZE_MB=500`, `MAX_MATERIAL_SIZE_MB=20` to `.env.example`. Then the cached
-    dependency (`@lru_cache` `get_settings()`), then commit, PR, merge, Jira Done.
-  - Small habit to remind: `.env.example` has no final newline.
+  - Done (2026-12-30): step 7 `upload_dir: Path = Path("media")`, `max_video_size_mb = 500`,
+    `max_material_size_mb = 20`; step 8 `.env.example` `# Uploads` group (now ends with a newline); step 9
+    `@lru_cache def get_settings() -> Settings` (tested: same object on every call). Ruff passes.
+    The user has also learned: import groups (stdlib / third-party, Ruff I001), `pathlib.Path`, functions,
+    type hints (`->`), decorators, `@lru_cache`.
+  - **Next:** open PR for `feature/KAN-20-settings`, self-review, merge, delete branch, Jira KAN-20 Done.
+    Then KAN-21 (next phase-0 card). User wants a faster pace: fewer checks on cosmetic details.
 - **Home laptop (one-time, next session there):** `git fetch` -> `git switch feature/KAN-20-settings` ->
   `git pull`. Then create `.env` from `.env.example` with its OWN values: a new random `POSTGRES_PASSWORD`
   (never `ocp_dev_password`), the same password inside `DATABASE_URL`, and a new `JWT_SECRET_KEY`
@@ -96,8 +98,8 @@ Layered architecture: **router -> service -> repository -> model**.
   `uv run python -c "import secrets; print(secrets.token_hex(32))"`). Then `docker compose up -d` and check
   `docker compose exec db psql -U ocp -d ocp_dev -c "\l"` shows `ocp_dev` and `ocp_test`.
   Each laptop has its own database and secrets; the home PC never connects to the office database.
-- **Next session:** on the home laptop, do the one-time setup above first, then continue KAN-20 at step 7.
-  Session ended 2026-12-29.
+- **Next session:** on the home laptop, do the one-time setup above first (if not done), then finish/merge KAN-20
+  and start KAN-21. Session ended 2026-12-30.
 - **Claude Code in VS Code:** the office laptop now uses the Claude Code extension (signed in with the Claude.ai
   subscription). Conversations are stored per PC and per folder; `claude --continue` resumes the latest one.
 - **Laptops:** both fully set up and in sync.
