@@ -63,31 +63,45 @@ Layered architecture: **router -> service -> repository -> model**.
   `service.py`, `repository.py`, `models.py`, every package has an `__init__.py`; `docs/architecture.md` (written
   by Claude at the user's request; the user may reword it). Mounting routers under `/api/v1` belongs to KAN-23.
   The user has also learned: modules vs packages, `__init__.py`, reviewing their own PR (Files changed tab).
-- **In progress:** KAN-19 (PostgreSQL with Docker Compose; Jira: still In Progress). Main work merged via PR #3
-  (title has a typo, `...Docker Compos`; cosmetic), branch deleted. The user has learned: what Docker is, image /
-  container / volume / Compose, YAML indentation (2 spaces per level).
-  - **Security fix** on branch `fix/KAN-19-db-local-only`: port is now `"127.0.0.1:5432:5432"` (was open to the
-    whole office network), and the office DB password was changed to a random one (`openssl rand -hex 16`),
-    because `ocp_dev_password` is in the public Git history of the first KAN-19 commit and must never be used.
-    Verified: port closed on the LAN address, new password accepted, old one rejected. Note: inside the container
-    PostgreSQL trusts local connections (pg_hba), so test passwords from the host, not with `docker compose exec`.
-    **Next:** commit + push this branch, PR `KAN-19 Restrict PostgreSQL to localhost`, merge, delete branch,
-    `git switch main` + `git pull`, then move KAN-19 to Done. Then KAN-20.
-  - **All acceptance criteria done** (steps 1-12): `docker-compose.yml` (service `db`, `postgres:18`, container
-    `ocp-postgres`, `restart: unless-stopped`, port 5432 (now localhost only), credentials read from `.env` as
-    `${POSTGRES_USER:?set it in .env}` etc., no secrets in the file); named volume `pgdata` at
-    `/var/lib/postgresql` (PostgreSQL 18 path, not `/data`); init script
-    `docker/postgres/init/01-create-test-db.sql` (`CREATE DATABASE ocp_test;`) bind-mounted read-only at
-    `/docker-entrypoint-initdb.d` (runs only on an EMPTY volume); `.env.example` committed with
-    `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`; README "Getting Started > Database" section.
-    Office laptop: running, `ocp_dev` + `ocp_test` exist. pgAdmin skipped (optional; psql is enough for now).
-  - The user has also learned: `.env` vs `.env.example`, named volume vs bind mount, `down` vs `down -v`.
-  - **Home laptop (one-time):** `git switch main` + `git pull`, `cp .env.example .env` and set a NEW random
-    password there (never `ocp_dev_password`), then `docker compose up -d` and check with
-    `docker compose exec db psql -U ocp -d ocp_dev -c "\l"`. Each laptop has its own database and password;
-    the home PC never connects to the office database.
-- **Next session:** if the fix branch is not merged yet, `git pull` on `fix/KAN-19-db-local-only` and finish it.
-  Session ended 2026-12-28.
+  KAN-19 (PostgreSQL with Docker Compose), merged via PR #3 and PR #4 (security fix), branches deleted, Jira Done.
+  `docker-compose.yml`: service `db`, `postgres:18`, container `ocp-postgres`, `restart: unless-stopped`, port
+  `"127.0.0.1:5432:5432"` (localhost only), credentials from `.env` as `${POSTGRES_USER:?set it in .env}` etc.;
+  named volume `pgdata` at `/var/lib/postgresql` (PostgreSQL 18 path); init script
+  `docker/postgres/init/01-create-test-db.sql` (`CREATE DATABASE ocp_test;`, runs only on an EMPTY volume);
+  README "Getting Started > Database". pgAdmin skipped (only a viewer; rule 5). `ocp_dev_password` is in the
+  public Git history: never use it; each laptop uses its own random password (`openssl rand -hex 16`).
+  Inside the container PostgreSQL trusts local connections, so test passwords from the host.
+  The user has also learned: Docker image / container / volume / Compose, YAML indentation, `.env` vs
+  `.env.example`, named volume vs bind mount, `down` vs `down -v`, localhost vs 0.0.0.0, what pgAdmin is.
+- **In progress:** KAN-20 (configuration with pydantic-settings; Jira: In Progress) on branch
+  `feature/KAN-20-settings`. Card criteria: Settings class reads `.env`; `.env.example` committed; settings for
+  DATABASE_URL, JWT secret, token lifetimes, upload dir, max upload sizes; settings via a cached dependency.
+  - Done: step 1 branch, steps 2-4 `app/core/config.py` with `Settings(BaseSettings)`,
+    `model_config = SettingsConfigDict(env_file=".env", extra="ignore")`, `app_name`, `database_url`
+    (`postgresql+asyncpg://ocp:<password>@localhost:5432/ocp_dev`, tested: connects), step 5 JWT fields
+    `jwt_secret_key: SecretStr`, `jwt_algorithm = "HS256"`, `access_token_expire_minutes = 15`,
+    `refresh_token_expire_days = 7`, step 6 `JWT_SECRET_KEY` in `.env` (`openssl rand -hex 32`) and
+    `.env.example` (`DATABASE_URL` + `JWT_SECRET_KEY=change-me`). Ruff passes.
+    The user has learned: pydantic-settings, `SettingsConfigDict` / `model_config`, database URL format,
+    JWT / access vs refresh tokens, `SecretStr`, `uv run ruff format` / `ruff check`.
+  - Done (2026-12-30): step 7 `upload_dir: Path = Path("media")`, `max_video_size_mb = 500`,
+    `max_material_size_mb = 20`; step 8 `.env.example` `# Uploads` group (now ends with a newline); step 9
+    `@lru_cache def get_settings() -> Settings` (tested: same object on every call). Ruff passes.
+    The user has also learned: import groups (stdlib / third-party, Ruff I001), `pathlib.Path`, functions,
+    type hints (`->`), decorators, `@lru_cache`.
+  - **Next:** open PR for `feature/KAN-20-settings`, self-review, merge, delete branch, Jira KAN-20 Done.
+    Then KAN-21 (next phase-0 card). User wants a faster pace: fewer checks on cosmetic details.
+- **Home laptop (one-time, next session there):** `git fetch` -> `git switch feature/KAN-20-settings` ->
+  `git pull`. Then create `.env` from `.env.example` with its OWN values: a new random `POSTGRES_PASSWORD`
+  (never `ocp_dev_password`), the same password inside `DATABASE_URL`, and a new `JWT_SECRET_KEY`
+  (`openssl rand -hex 32`, or any 64-character random string; PowerShell may lack openssl, so use
+  `uv run python -c "import secrets; print(secrets.token_hex(32))"`). Then `docker compose up -d` and check
+  `docker compose exec db psql -U ocp -d ocp_dev -c "\l"` shows `ocp_dev` and `ocp_test`.
+  Each laptop has its own database and secrets; the home PC never connects to the office database.
+- **Next session:** on the home laptop, do the one-time setup above first (if not done), then finish/merge KAN-20
+  and start KAN-21. Session ended 2026-12-30.
+- **Claude Code in VS Code:** the office laptop now uses the Claude Code extension (signed in with the Claude.ai
+  subscription). Conversations are stored per PC and per folder; `claude --continue` resumes the latest one.
 - **Laptops:** both fully set up and in sync.
   - **Home laptop (Windows):** uv, Docker Desktop, VS Code + `.venv` interpreter, `.env.jira`.
   - **Office laptop (Ubuntu 26.04):** Git, GitHub CLI (`gh`, logged in as Dragon2050, used by Git for HTTPS),
