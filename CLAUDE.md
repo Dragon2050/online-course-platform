@@ -73,33 +73,38 @@ Layered architecture: **router -> service -> repository -> model**.
   Inside the container PostgreSQL trusts local connections, so test passwords from the host.
   The user has also learned: Docker image / container / volume / Compose, YAML indentation, `.env` vs
   `.env.example`, named volume vs bind mount, `down` vs `down -v`, localhost vs 0.0.0.0, what pgAdmin is.
-- **In progress:** KAN-20 (configuration with pydantic-settings; Jira: In Progress) on branch
-  `feature/KAN-20-settings`. Card criteria: Settings class reads `.env`; `.env.example` committed; settings for
-  DATABASE_URL, JWT secret, token lifetimes, upload dir, max upload sizes; settings via a cached dependency.
-  - Done: step 1 branch, steps 2-4 `app/core/config.py` with `Settings(BaseSettings)`,
-    `model_config = SettingsConfigDict(env_file=".env", extra="ignore")`, `app_name`, `database_url`
-    (`postgresql+asyncpg://ocp:<password>@localhost:5432/ocp_dev`, tested: connects), step 5 JWT fields
-    `jwt_secret_key: SecretStr`, `jwt_algorithm = "HS256"`, `access_token_expire_minutes = 15`,
-    `refresh_token_expire_days = 7`, step 6 `JWT_SECRET_KEY` in `.env` (`openssl rand -hex 32`) and
-    `.env.example` (`DATABASE_URL` + `JWT_SECRET_KEY=change-me`). Ruff passes.
-    The user has learned: pydantic-settings, `SettingsConfigDict` / `model_config`, database URL format,
-    JWT / access vs refresh tokens, `SecretStr`, `uv run ruff format` / `ruff check`.
-  - Done (2026-12-30): step 7 `upload_dir: Path = Path("media")`, `max_video_size_mb = 500`,
-    `max_material_size_mb = 20`; step 8 `.env.example` `# Uploads` group (now ends with a newline); step 9
-    `@lru_cache def get_settings() -> Settings` (tested: same object on every call). Ruff passes.
-    The user has also learned: import groups (stdlib / third-party, Ruff I001), `pathlib.Path`, functions,
-    type hints (`->`), decorators, `@lru_cache`.
-  - **Next:** open PR for `feature/KAN-20-settings`, self-review, merge, delete branch, Jira KAN-20 Done.
-    Then KAN-21 (next phase-0 card). User wants a faster pace: fewer checks on cosmetic details.
-- **Home laptop (one-time, next session there):** `git fetch` -> `git switch feature/KAN-20-settings` ->
-  `git pull`. Then create `.env` from `.env.example` with its OWN values: a new random `POSTGRES_PASSWORD`
-  (never `ocp_dev_password`), the same password inside `DATABASE_URL`, and a new `JWT_SECRET_KEY`
-  (`openssl rand -hex 32`, or any 64-character random string; PowerShell may lack openssl, so use
+  KAN-20 (configuration with pydantic-settings), merged via PR #5, branch deleted, Jira Done.
+  `app/core/config.py`: `Settings(BaseSettings)` with `model_config = SettingsConfigDict(env_file=".env",
+  extra="ignore")`, `app_name`, `database_url` (`postgresql+asyncpg://ocp:<password>@localhost:5432/ocp_dev`),
+  `jwt_secret_key: SecretStr`, `jwt_algorithm = "HS256"`, `access_token_expire_minutes = 15`,
+  `refresh_token_expire_days = 7`, `upload_dir: Path = Path("media")`, `max_video_size_mb = 500`,
+  `max_material_size_mb = 20`; `@lru_cache def get_settings() -> Settings`. `.env.example` has
+  `DATABASE_URL`, `JWT_SECRET_KEY=change-me` and an `# Uploads` group.
+  The user has also learned: pydantic-settings, database URL format, JWT / access vs refresh tokens,
+  `SecretStr`, `ruff format` / `ruff check --fix`, import groups (I001), `pathlib.Path`, functions, type hints,
+  decorators, `@lru_cache`, `git fetch --prune`.
+- **In progress:** KAN-21 (async SQLAlchemy engine, session and Base model; Jira: In Progress) on branch
+  `feature/KAN-21-database`. Card criteria: async engine + `async_sessionmaker`; `get_db_session` dependency
+  yields a session per request; declarative Base with naming conventions; reusable mixins (id, created_at,
+  updated_at). **Decision: UUID primary keys** (not guessable, don't leak counts).
+  - Done (2026-12-30): `app/core/database.py` with `engine = create_async_engine(get_settings().database_url)`,
+    `SessionLocal = async_sessionmaker(engine, expire_on_commit=False)`, `async def get_db_session()` with
+    `async with SessionLocal() as session: yield session` (tested: `select 1` works). Commented with the
+    library analogy (building = engine, front desk = sessionmaker, door guard = get_db_session).
+    `app/core/base.py` with `NAMING_CONVENTION` (pk/fk/uq/ix/ck) and `class Base(DeclarativeBase)` using
+    `MetaData(naming_convention=...)`. Ruff passes.
+  - **Next: step 5** (explained, not done yet): add `UUIDMixin` (`id: Mapped[uuid.UUID] = mapped_column(
+    primary_key=True, default=uuid.uuid4)`) and `TimestampMixin` (`created_at` / `updated_at`,
+    `DateTime(timezone=True)`, `server_default=func.now()`, `updated_at` also `onupdate=func.now()`) to
+    `app/core/base.py`, with comments (the "rubber stamps" analogy). Then commit, PR, merge, Jira Done.
+- **Home laptop (one-time, if not done yet):** create `.env` from `.env.example` with its OWN values: a new random
+  `POSTGRES_PASSWORD` (never `ocp_dev_password`), the same password inside `DATABASE_URL`, and a new
+  `JWT_SECRET_KEY` (`openssl rand -hex 32`; in PowerShell use
   `uv run python -c "import secrets; print(secrets.token_hex(32))"`). Then `docker compose up -d` and check
   `docker compose exec db psql -U ocp -d ocp_dev -c "\l"` shows `ocp_dev` and `ocp_test`.
   Each laptop has its own database and secrets; the home PC never connects to the office database.
-- **Next session:** on the home laptop, do the one-time setup above first (if not done), then finish/merge KAN-20
-  and start KAN-21. Session ended 2026-12-30.
+- **Next session:** `git fetch` -> `git switch feature/KAN-21-database` -> `git pull`; on the home laptop do the
+  one-time setup above first, then continue KAN-21 at step 5. Session ended 2026-12-30.
 - **Claude Code in VS Code:** the office laptop now uses the Claude Code extension (signed in with the Claude.ai
   subscription). Conversations are stored per PC and per folder; `claude --continue` resumes the latest one.
 - **Laptops:** both fully set up and in sync.
